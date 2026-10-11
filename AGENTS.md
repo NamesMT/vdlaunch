@@ -45,6 +45,7 @@ which is the source of truth when this file and the code disagree.
 
 ## Editing
 
-- Minimal comments: only non-obvious intent, no narration.
+- Minimal and short comments: only non-obvious intent, no narration, and never a block arguing for
+  the change — that is the commit message.
 - The Makefile tracks `src/*.h`; if a build still looks stale, `make clean`.
 - When you learn a new COM constant or host gotcha, update `docs/` — an empty-context agent should not have to rediscover it.
