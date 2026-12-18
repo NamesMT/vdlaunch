@@ -94,17 +94,47 @@ diag() { ( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --di
 diag_count()   { diag | sed -n 's/^desktop count : //p' | tr -d ' '; }
 diag_current() { diag | sed -n 's/^current       : //p' | tr -d ' '; }
 
+source "$ROOT/test/desktops.sh"
+
+trim_desktops() {
+  ( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --cleanup-desktops $1" ) >/dev/null 2>&1 || return 1
+  sleep 1
+}
+
+switch_back() {
+  cat > "$WORK_DIR/restore.ini" <<EOF || return 1
+[launch]
+target = bin64\mock.exe
+desktop = $1
+create = false
+switch = true
+quiet = true
+EOF
+  ( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --ini restore.ini" ) >/dev/null 2>&1 || return 1
+  sleep 1
+}
+
+verify_restoration() {
+  if restore_desktops "$2"; then
+    ok "$1"
+  else
+    bad "$1" "desktop layout changed unexpectedly; inspect the Windows session"
+    exit 1
+  fi
+}
+
 # ---------------------------------------------------------------- setup
-[ -d "$WORK_DIR" ] || mkdir -p "$WORK_DIR"
+command -v cmd.exe >/dev/null || { red "Windows cmd.exe interop is required"; exit 1; }
+mkdir -p "$WORK_DIR" "$MOCKS" || exit 1
 
 if [ ! -x "$ROOT/dist-test/vdlaunch64c.exe" ]; then
   echo "building test binaries..." >&2
   (cd "$ROOT" && make console) || { red "build failed"; exit 1; }
 fi
-if [ ! -f $MOCKS/mock64.exe ]; then
+if [[ ! -f $MOCKS/mock64.exe || ! -f $MOCKS/mock32.exe ]]; then
   ( cd "$ROOT/test" && \
-    x86_64-w64-mingw32-gcc -std=c11 -O2 -o $MOCKS/mock64.exe mock.c -lole32 -loleaut32 -luuid && \
-    i686-w64-mingw32-gcc   -std=c11 -O2 -o $MOCKS/mock32.exe mock.c -lole32 -loleaut32 -luuid ) \
+    x86_64-w64-mingw32-gcc -std=c11 -O2 -o "$MOCKS/mock64.exe" mock.c -lole32 -loleaut32 -luuid && \
+    i686-w64-mingw32-gcc   -std=c11 -O2 -o "$MOCKS/mock32.exe" mock.c -lole32 -loleaut32 -luuid ) \
     || { red "mock build failed"; exit 1; }
 fi
 
@@ -112,8 +142,16 @@ cp "$ROOT/dist-test/vdlaunch64c.exe" "$WORK_DIR/"
 cp "$ROOT/dist-test/vdlaunch32c.exe" "$WORK_DIR/"
 cp "$ROOT/dist/vdlaunchCreator.exe" "$WORK_DIR/"
 mkdir -p "$WORK_DIR/bin64" "$WORK_DIR/bin32"
-cp $MOCKS/mock64.exe "$WORK_DIR/bin64/mock.exe"
-cp $MOCKS/mock32.exe "$WORK_DIR/bin32/mock.exe"
+cp "$MOCKS/mock64.exe" "$WORK_DIR/bin64/mock.exe"
+cp "$MOCKS/mock32.exe" "$WORK_DIR/bin32/mock.exe"
+
+have_snapshot=false
+if snapshot_desktops; then
+  have_snapshot=true
+elif [[ $? != 2 ]]; then
+  red "Cannot verify the initial desktop layout"
+  exit 1
+fi
 
 echo "vdlaunch test harness ($WORK_DIR)"
 echo
@@ -131,6 +169,8 @@ contains "1.2 first arg passed through"       "$OUT" "arg1=[alpha]"
 contains "1.3 second arg passed through"      "$OUT" "arg2=[beta]"
 contains "1.4 no ini required"                "$OUT" "argc=3"
 contains "1.5 argv[0] is the real target"     "$OUT" "_prog.exe"
+
+if $have_snapshot; then verify_restoration "1.6 zero-config desktop cleanup" 1; fi
 
 # ---------------------------------------------------------------- 2
 echo
@@ -299,11 +339,11 @@ contains "7.4 self-target logged" "$(tr -d '\r' < "$WORK_DIR/s8/vdlaunch.log" 2>
 # ---------------------------------------------------------------- 8
 echo
 echo "[8] virtual desktop placement (needs a real desktop session)"
-COUNTV=$(diag_count)
-CURRENT=$(diag_current)
-if [ -z "${COUNTV:-}" ] || [ "${COUNTV:-0}" -lt 1 ]; then
-  skip "8.x desktop placement" "no manager"
+if ! $have_snapshot; then
+  skip "8.x desktop placement" "no reliable desktop snapshot"
 else
+  COUNTV=$original_count
+  CURRENT=$original_current
   echo "  (host: $COUNTV desktop(s), currently on $CURRENT)"
 
   fresh s8a
@@ -405,20 +445,7 @@ EOF
   run_scenario "$WORK_DIR/s8e" >/dev/null
   check "8e.1 switch=true moved the visible desktop" "$(diag_current)" "$TARGETIDX"
 
-  cat > "$WORK_DIR/restore.ini" <<EOF
-[launch]
-target = bin64\mock.exe
-desktop = $CURRENT
-switch = true
-EOF
-  ( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --ini $WORK_WIN\\restore.ini" ) >/dev/null 2>&1
-  sleep 1
-  check "8e.2 restored the original desktop" "$(diag_current)" "$CURRENT"
-
-  # Undo the desktops this suite created so the host is left as we found it.
-  ( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --cleanup-desktops $COUNTV" ) >/dev/null 2>&1
-  sleep 1
-  check "8f.1 desktop count restored" "$(diag_count)" "$COUNTV"
+  verify_restoration "8f.1 original desktops and selection restored" 3
 fi
 
 # ---------------------------------------------------------------- 9
@@ -494,10 +521,11 @@ contains "9g.2 new ini written"           "$(tr -d '\r' < "$WORK_DIR/s9g/vdlaunc
 RC=$(run_creator "$WORK_DIR/s9g" "--name nosuchapp --desktop 2 -y")
 check "9h.1 missing program refused" "$([ "${RC:-0}" -ne 0 ] && echo yes || echo no)" "yes"
 
-# Section 9 launches the wrapped app, which may create a desktop; put it back.
-( cd "$WORK_DIR" && cmd.exe /c "cd /d $WORK_WIN && vdlaunch64c.exe --cleanup-desktops 1" ) >/dev/null 2>&1
-sleep 1
-check "9i.1 desktop count restored after creator tests" "$(diag_count)" "1"
+if $have_snapshot; then
+  verify_restoration "9i.1 creator desktop cleanup" "$((original_count == 1))"
+else
+  skip "9i.1 creator desktop cleanup" "no reliable desktop snapshot"
+fi
 
 # ---------------------------------------------------------------- summary
 echo

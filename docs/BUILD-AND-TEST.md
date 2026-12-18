@@ -63,7 +63,9 @@ Interop works: `cmd.exe /c "…"` and `powershell.exe -File …` both run. Prefe
 ## Regression testing the desktop engine without breaking the host
 
 - Snapshot `--diag` before and after; assert the count and current index are restored.
-- Remove scratch desktops with `--cleanup-desktops <n>` at the end of the suite.
+- Run `bash test/desktops-test.sh` to check cleanup without touching Windows.
+- Run the live suite in an idle session. Do not add, remove or reorder desktops while it runs. Cleanup verifies the original IDs and expected growth, but cannot distinguish a concurrent addition from a test desktop.
+- `--cleanup-desktops <n>` keeps the first `n` desktops and switches to desktop 1 when removing extras. Restore the original selection **after** cleanup. If the layout check fails, inspect the session manually.
 - A **failed desktop resolve raises a modal dialog** unless `quiet = true`; in an
   automated run that looks like a hang. Set `quiet = true` in scenario inis.
 - To exercise the older-build path, temporarily force `g_info.build` and/or drop the

@@ -87,7 +87,8 @@ puts your desktop back if a wrong slot moved it. See
 sudo pacman -S mingw-w64-gcc     # or: apt install g++-mingw-w64-x86-64 g++-mingw-w64-i686
 make                             # dist/vdlaunch64.exe, vdlaunch32.exe
 make console                     # stdout-capable twins for scripting
-make test                        # scenario suite (needs a Windows desktop session)
+bash test/desktops-test.sh       # offline cleanup checks
+make test                        # changes real desktops in an idle Windows session
 ```
 
 - [AGENTS.md](AGENTS.md) — guardrails

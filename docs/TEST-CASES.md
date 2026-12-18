@@ -29,8 +29,8 @@ Section 8 detail:
 | 8b2 | a **32-bit** GUI target's window also moves, launcher stays in background |
 | 8c | a missing index is auto-created (`create = true`) |
 | 8d | `create = false` adds nothing and the app still launches |
-| 8e | `switch = true` really moves the visible desktop, then restores it |
-| 8f | the suite restored the original desktop count |
+| 8e | `switch = true` really moves the visible desktop, then cleanup restores it |
+| 8f | cleanup restored the ordered desktop IDs and current desktop |
 
 ## Adding a case
 
