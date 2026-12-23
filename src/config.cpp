@@ -78,7 +78,7 @@ static void apply_section(Config& cfg, const IniSection& s) {
       cfg.has_desktop = true;
       cfg.desktop = v;
     } else if (k == "desktop_off") {
-      cfg.has_desktop = false;
+      if (truthy(v, true)) cfg.has_desktop = false;
     } else if (k == "switch") {
       cfg.switch_to = truthy(v, cfg.switch_to);
     } else if (k == "create") {
@@ -106,12 +106,12 @@ static void apply_section(Config& cfg, const IniSection& s) {
       cfg.quiet = truthy(v, cfg.quiet);
     } else if (e.key.compare(0, 4, "env.") == 0) {
       // env.NAME=value   -> set
-      // env.un.NAME=1    -> remove (any other value is a no-op)
+      // env.un.NAME=1    -> remove (0 is a no-op)
       std::string rest = e.key.substr(4);
-      if (rest.compare(0, 3, "un.") == 0)
-        cfg.env_unset.push_back(wide(rest.substr(3)));
-      else
+      if (rest.compare(0, 3, "un.") != 0)
         cfg.env_set.emplace_back(wide(rest), wide(v));
+      else if (trim(v) != "0")
+        cfg.env_unset.push_back(wide(rest.substr(3)));
     }
   }
 }
