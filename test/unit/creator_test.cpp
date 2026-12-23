@@ -83,3 +83,9 @@ TEST(failed_ini_backup_restores_everything) {
   EQ(wrap(L"app", "2", true), 3);
   expect_untouched();
 }
+
+TEST(closed_input_ends_the_name_prompt) {
+  vd::CreatorOptions o;
+  o.dir = L"C:\\app";
+  EQ(vd::creator_run(o), 2);
+}
