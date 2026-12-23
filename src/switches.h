@@ -19,6 +19,6 @@ struct Cli {
 };
 
 // Parses the leading launcher switches and computes the passthrough tail.
-Cli parse_cli(int argc, LPWSTR* argv, const std::wstring& raw_command_line);
+Cli parse_cli(const std::wstring& raw_command_line);
 
 }  // namespace vd

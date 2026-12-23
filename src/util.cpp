@@ -167,6 +167,18 @@ std::vector<std::string> split(const std::string& s, char sep) {
   return out;
 }
 
+// The CRT's rule for argv[0]: quotes toggle anywhere in it and backslashes are plain,
+// so C:\"My Apps"\app.exe is one token. CommandLineToArgvW splits it.
+std::wstring args_after_exe(const std::wstring& s) {
+  auto ws = [&](size_t i) { return s[i] == L' ' || s[i] == L'\t'; };
+  size_t i = 0;
+  while (i < s.size() && ws(i)) i++;
+  for (bool quoted = false; i < s.size() && (quoted || !ws(i)); i++)
+    if (s[i] == L'"') quoted = !quoted;
+  while (i < s.size() && ws(i)) i++;
+  return s.substr(i);
+}
+
 // RtlGetVersion reports the real build even when the app is manifested for
 // an older Windows; GetVersionEx does not.
 int windows_build() {

@@ -109,6 +109,7 @@ BOOL CreateProcessW(const wchar_t*, wchar_t*, void*, void*, BOOL, DWORD, void*, 
 int  MessageBoxW(HWND, const wchar_t*, const wchar_t*, UINT);
 FILE* _wfopen(const wchar_t*, const wchar_t*);
 
+inline void* LocalFree(void* p) { return p; }
 inline DWORD GetLastError() { return shim::error; }
 inline BOOL FlushFileBuffers(HANDLE) { return 1; }
 inline void InitializeCriticalSection(void*) {}

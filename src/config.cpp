@@ -17,21 +17,6 @@ const std::wstring& ini_path_override() { return g_ini_override; }
 void set_tail_override(const std::wstring& tail) { g_tail_override = tail; g_tail_set = true; }
 const std::wstring& tail_override() { return g_tail_override; }
 
-static std::string command_line_tail(const std::wstring& command_line) {
-  // Skip argv[0]; it may be quoted.
-  size_t i = 0;
-  while (i < command_line.size() && (command_line[i] == L' ' || command_line[i] == L'\t')) i++;
-  if (i < command_line.size() && command_line[i] == L'"') {
-    i++;
-    while (i < command_line.size() && command_line[i] != L'"') i++;
-    if (i < command_line.size()) i++;
-  } else {
-    while (i < command_line.size() && command_line[i] != L' ' && command_line[i] != L'\t') i++;
-  }
-  while (i < command_line.size() && (command_line[i] == L' ' || command_line[i] == L'\t')) i++;
-  return utf8(command_line.substr(i));
-}
-
 std::wstring expand_env(const std::wstring& in, const Config& cfg) {
   std::wstring out;
   for (size_t i = 0; i < in.size(); i++) {
@@ -152,7 +137,7 @@ Config config_load(const std::wstring& command_line) {
       if (s.name.empty() || iequals(s.name, "launch")) apply_section(cfg, s);
 
     // Later matching [apps.*] sections win.
-    std::string tail = g_tail_set ? utf8(g_tail_override) : command_line_tail(command_line);
+    std::string tail = g_tail_set ? utf8(g_tail_override) : utf8(args_after_exe(command_line));
     for (auto* s : ini.sections_like("apps.*")) {
       std::wstring pattern = wide(s->name.substr(5));
       std::wstring self = exe_name();

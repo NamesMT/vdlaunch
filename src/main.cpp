@@ -76,11 +76,9 @@ int main() {
 }
 #else
 int main() {
-  int argc = 0;
-  LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   std::wstring raw = GetCommandLineW();
 
-  Cli cli = parse_cli(argc, argv, raw);
+  Cli cli = parse_cli(raw);
   if (cli.blocked) {
     attach_parent_console();
     fprintf(stderr, "vdlaunch: a switch is missing its value\n");

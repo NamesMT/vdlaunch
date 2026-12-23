@@ -33,3 +33,5 @@ bool iequalsw(const std::wstring& a, const std::wstring& b);
 std::vector<std::string> split(const std::string& s, char sep);
 bool glob_match(const std::wstring& pattern, const std::wstring& text);
 int  windows_build();
+// The part of a raw command line after argv[0], untouched.
+std::wstring args_after_exe(const std::wstring& command_line);
