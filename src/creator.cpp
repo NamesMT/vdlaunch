@@ -232,16 +232,20 @@ int creator_run(CreatorOptions& opt) {
 
   std::wstring ini_backup = ini + L".bak";
   bool ini_existed = file_exists(ini);
+  // "--force -y" after an app update must not drop the user's settings.
+  bool keep_ini = ini_existed && opt.assume_yes && opt.desktop.empty() && !opt.have_switch &&
+                  !opt.have_create && opt.wait.empty();
 
   printf("\nPlan\n");
   printf("  %-22ls -> _%ls.exe\n", (name + L".exe").c_str(), name.c_str());
   printf("  write %-15ls (%s launcher)\n", (name + L".exe").c_str(), arch);
-  printf("  write %ls  desktop=%s%s%s%s\n", ini_name.c_str(),
+  if (keep_ini) printf("  keep the current %ls\n", ini_name.c_str());
+  else printf("  write %ls  desktop=%s%s%s%s\n", ini_name.c_str(),
          opt.desktop.empty() ? "<none>" : opt.desktop.c_str(),
          opt.have_switch ? (opt.switch_to ? " switch=true" : " switch=false") : "",
          opt.have_create ? (opt.create ? " create=true" : " create=false") : "",
          opt.wait.empty() ? "" : (" wait=" + opt.wait).c_str());
-  if (ini_existed) printf("  keep the current %ls as %ls.bak\n", ini_name.c_str(), ini_name.c_str());
+  if (ini_existed && !keep_ini) printf("  keep the current %ls as %ls.bak\n", ini_name.c_str(), ini_name.c_str());
   if (file_exists(path_join(dir, L"vdlaunch.ini")))
     printf("  leave the shared vdlaunch.ini alone; %ls.exe stops reading it\n", name.c_str());
   if (file_exists(backup)) printf("  ! overwriting the existing %ls\n", backup.c_str());
@@ -290,16 +294,17 @@ int creator_run(CreatorOptions& opt) {
     return fail(step("cannot replace", backup));
   if (!(renamed = MoveFileW(target.c_str(), backup.c_str()))) return fail(step("cannot rename", target));
   if (!(placed = MoveFileW(staged.c_str(), target.c_str()))) return fail(step("cannot place the launcher as", target));
-  if (ini_existed && !(ini_moved = MoveFileExW(ini.c_str(), ini_backup.c_str(), MOVEFILE_REPLACE_EXISTING)))
+  if (ini_existed && !keep_ini && !(ini_moved = MoveFileExW(ini.c_str(), ini_backup.c_str(), MOVEFILE_REPLACE_EXISTING)))
     return fail(step("cannot back up", ini));
-  if (!write_ini(ini, opt, L"_" + name + L".exe", &err)) {
+  if (!keep_ini && !write_ini(ini, opt, L"_" + name + L".exe", &err)) {
     DeleteFileW(ini.c_str());
     return fail(err);
   }
   if (backup_aside && !DeleteFileW(aside.c_str()))
     printf("\nThe old backup is still in use; delete %ls later.\n", aside.c_str());
 
-  printf("\nDone. %ls now starts on %s%s.\n", target.c_str(),
+  if (keep_ini) printf("\nDone. %ls keeps its settings.\n", target.c_str());
+  else printf("\nDone. %ls now starts on %s%s.\n", target.c_str(),
          opt.desktop.empty() ? "the current desktop" : "desktop: ", opt.desktop.c_str());
   printf("Run %ls --diag if it does not behave.\n", (name + L".exe").c_str());
   return 0;

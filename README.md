@@ -5,7 +5,7 @@
 Rename your app to `_app.exe`, put `vdlaunch64.exe` in its place, and it launches on
 the desktop you configure. Arguments pass through untouched, so shortcuts and
 file associations keep working. If an update replaces `app.exe`, the wrapper is gone: run
-the creator again with `--force`.
+the creator again with `--name app --force -y`, which keeps your settings.
 
 ```
 app.exe          ->  _app.exe          the real app

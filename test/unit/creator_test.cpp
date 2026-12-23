@@ -54,6 +54,15 @@ TEST(force_rewraps_an_updated_app) {
   EQ(get(L"C:\\app\\app.vdlaunch.ini.bak"), "desktop = 5\n");
 }
 
+TEST(force_without_options_keeps_the_settings) {
+  updated_app();
+  EQ(wrap(L"app", "", true), 0);
+  EQ(get(L"C:\\app\\app.exe"), kLauncher);
+  EQ(get(L"C:\\app\\_app.exe"), "app v2");
+  EQ(get(L"C:\\app\\app.vdlaunch.ini"), "desktop = 5\n");
+  EQ(get(L"C:\\app\\app.vdlaunch.ini.bak"), "<missing>");
+}
+
 static void expect_untouched() {
   EQ(get(L"C:\\app\\app.exe"), "app v2");
   EQ(get(L"C:\\app\\_app.exe"), "app v1");
