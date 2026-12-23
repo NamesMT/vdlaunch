@@ -12,10 +12,46 @@ TEST(caller_arguments_are_verbatim) {
   EQ(cmdline(), L"C:\\app\\_app.exe \"a b\"  --p=\"C:\\x y\\\\\" \"q\\\"r\" ; %TEMP% ");
 }
 
+TEST(partly_quoted_launcher_path) {
+  shim::exe = L"C:\\my apps\\app.exe";
+  put(L"C:\\my apps\\_app.exe", "app");
+  shim::cmdline = L"C:\\\"my apps\"\\app.exe";
+  launch(L"one two");
+  EQ(cmdline(), L"\"C:\\my apps\\_app.exe\" one two");
+}
+
+TEST(switch_after_partly_quoted_path) {
+  shim::exe = L"C:\\my apps\\app.exe";
+  put(L"C:\\my apps\\_app.exe", "app");
+  put(L"C:\\app\\other.exe", "app");
+  shim::cmdline = L"\"C:\\my apps\"\\app.exe";
+  launch(L"--target C:\\app\\other.exe one");
+  EQ(cmdline(), L"C:\\app\\other.exe one");
+}
+
+TEST(switch_value_ending_in_backslash) {
+  app(nullptr);
+  put(L"C:\\app\\d\\x", "");
+  launch(L"--ini \"C:\\app\\d\\\\\" one two");
+  EQ(cmdline(), L"C:\\app\\_app.exe one two");
+}
+
+TEST(args_of_several_quoted_values) {
+  app("args = \"--profile\" \"My Work\"\n");
+  launch(L"");
+  EQ(cmdline(), L"C:\\app\\_app.exe \"--profile\" \"My Work\"");
+}
+
 TEST(args_in_one_outer_pair) {
   app("args = \"--a --b\"\n");
   launch(L"");
   EQ(cmdline(), L"C:\\app\\_app.exe --a --b");
+}
+
+TEST(args_doubled_outer_quotes) {
+  app("args = \"\"C:\\my docs\\a.txt\"\"\n");
+  launch(L"");
+  EQ(cmdline(), L"C:\\app\\_app.exe \"C:\\my docs\\a.txt\"");
 }
 
 TEST(other_launch_errors_stay_errors) {

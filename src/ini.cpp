@@ -70,7 +70,12 @@ IniFile ini_parse(const std::string& text) {
     if (eq == std::string::npos) continue;
     std::string key = trim(s.substr(0, eq));
     std::string val = trim(strip_comment(s.substr(eq + 1)));
-    if (val.size() >= 2 && val.front() == '"' && val.back() == '"') val = val.substr(1, val.size() - 2);
+    if (val.size() >= 2 && val.front() == '"' && val.back() == '"') {
+      // "a b" "c d" is two quoted values, not one outer pair.
+      size_t close = val.find('"', 1);
+      if (close + 1 == val.size() || (val[close + 1] != ' ' && val[close + 1] != '\t'))
+        val = val.substr(1, val.size() - 2);
+    }
     if (key.empty()) continue;
     if (!cur) {
       ini.sections.push_back(IniSection{"", {}});

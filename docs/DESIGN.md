@@ -24,6 +24,8 @@ Rules:
 - Our switches only count in leading position; the first unrecognised token ends parsing.
 - The tail is passed **byte-exact**. Never re-quote, reorder, or re-encode it.
 - `argv[0]` is replaced with the real target path, so the app sees itself as itself.
+- `argv[0]` ends where the CRT says it does: `C:\"My Apps"\app.exe`, as cmd passes it on, is one
+  token. `CommandLineToArgvW` splits it, so it only ever sees what follows.
 - Tokenizing mirrors the CRT: quotes toggle, `""` inside a quoted run is a literal,
   backslash escapes a following quote.
 
