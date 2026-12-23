@@ -29,3 +29,13 @@ TEST(env_un_removes_the_variable) {
   EQ(env("VDL_DROP"), "<absent>");
   EQ(env("VDL_KEEP"), "VDL_KEEP=y");
 }
+
+TEST(variables_expand_in_args_and_env) {
+  put(L"C:\\app\\_app.exe", "app");
+  put(L"C:\\app\\vdlaunch.ini", "args = --d=%EXE_DIR% a%20b%20c\nenv.VDL_P = %EXE_DIR%\\bin;%VDL_P%\n");
+  std::string old(5000, 'p');   // a real PATH easily passes 1000 characters
+  setenv("VDL_P", old.c_str(), 1);
+  launch(L"");
+  EQ(shim::created.params, L"C:\\app\\_app.exe --d=C:\\app a%20b%20c");
+  EQ(env("VDL_P"), "VDL_P=C:\\app\\bin;" + old);
+}
