@@ -39,3 +39,10 @@ TEST(variables_expand_in_args_and_env) {
   EQ(shim::created.params, L"C:\\app\\_app.exe --d=C:\\app a%20b%20c");
   EQ(env("VDL_P"), "VDL_P=C:\\app\\bin;" + old);
 }
+
+TEST(utf16_ini_from_powershell) {
+  std::string text = "desktop = 2\r\n", wide16 = "\xFF\xFE";
+  for (char c : text) { wide16 += c; wide16 += '\0'; }
+  put(L"C:\\app\\vdlaunch.ini", wide16);
+  EQ(vd::config_load(L"").desktop, "2");
+}
