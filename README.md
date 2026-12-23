@@ -3,8 +3,9 @@
 **Start any Windows app on a chosen virtual desktop — by renaming it.**
 
 Rename your app to `_app.exe`, put `vdlaunch64.exe` in its place, and it launches on
-the desktop you configure. Arguments pass through untouched, so shortcuts, file
-associations and updaters keep working.
+the desktop you configure. Arguments pass through untouched, so shortcuts and
+file associations keep working. If an update replaces `app.exe`, the wrapper is gone: run
+the creator again with `--force`.
 
 ```
 app.exe          ->  _app.exe          the real app
@@ -18,7 +19,7 @@ app.vdlaunch.ini                       your desktop choice
 
 ```
 Name your program (without .exe): myapp
-Desktop to launch on [2, +1, -1, current, new, blank = new]: 2
+Desktop to launch on [2, +1, -1, current, new, blank = leave desktops alone]: 2
 Switch the visible desktop first? [y/N]: n
 Create the desktop if it does not exist? [Y/n]:
 Wait for the app to exit? [auto/always/never]: 
@@ -75,11 +76,10 @@ Either build wraps 32-bit and 64-bit targets alike, and neither needs a helper f
 | Build | Behaviour |
 | --- | --- |
 | 26100+ (11 24H2 / 25H2) | Verified on hardware |
-| 22621 / 22631, 21313 / 22449, 20231, 19041+ | Supported via published slot tables, with runtime self-correction |
+| 22621 / 22631, 21313 / 22449, 20231, 19041+ | Best effort: published slot tables, not tested on real machines |
 
-Create, switch and background launch work on all of them. Where the layout guess is
-wrong, the launcher finds the right slot by its effect instead of failing — and it
-puts your desktop back if a wrong slot moved it. See
+On the best-effort builds the launcher tries the known slots and checks their effect. If
+none works, your app still starts, on the current desktop. See
 [docs/COM.md](docs/COM.md) for the tables and the discovery mechanism.
 
 ## Development
