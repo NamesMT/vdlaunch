@@ -53,7 +53,7 @@ arguments. To pass a single quoted argument, double the outer pair:
 | `create` | create the desktop when the index is out of range | `true` |
 | `wait` | `auto`, `always`, `never` | `auto` |
 | `cwd` | `target`, `inherit`, or a path | `target` |
-| `window_timeout` | milliseconds to wait for the window | `15000` |
+| `window_timeout` | milliseconds to wait for the window; ends early when the app has exited | `15000` |
 | `args` | `all`, `none`, or a literal string | pass the caller's arguments |
 | `log` | `false` skips the version and config lines; launch lines, with the full command line, are always logged | `true` |
 | `quiet` | suppress dialogs | off |

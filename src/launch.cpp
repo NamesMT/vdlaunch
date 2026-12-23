@@ -139,19 +139,27 @@ static BOOL CALLBACK enum_proc(HWND h, LPARAM lp) {
   return FALSE;
 }
 
-static void add_child_pids(DWORD parent, std::vector<DWORD>* pids) {
+// Adds new descendants to `pids`; false once none of them is running any more.
+static bool grow_tree(std::vector<DWORD>* pids) {
   HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if (snap == INVALID_HANDLE_VALUE) return;
+  if (snap == INVALID_HANDLE_VALUE) return true;
+  std::vector<PROCESSENTRY32W> all;
   PROCESSENTRY32W pe = {};
   pe.dwSize = sizeof(pe);
-  if (Process32FirstW(snap, &pe)) {
-    do {
-      if (pe.th32ParentProcessID == parent &&
-          std::find(pids->begin(), pids->end(), pe.th32ProcessID) == pids->end())
-        pids->push_back(pe.th32ProcessID);
-    } while (Process32NextW(snap, &pe));
-  }
+  for (BOOL more = Process32FirstW(snap, &pe); more; more = Process32NextW(snap, &pe)) all.push_back(pe);
   CloseHandle(snap);
+
+  bool running = all.empty();
+  for (size_t i = 0; i < pids->size(); i++) {
+    for (auto& p : all) {
+      // Our open handle can keep an ended target listed, without threads.
+      if (p.th32ProcessID == (*pids)[i]) running |= p.cntThreads > 0;
+      else if (p.th32ParentProcessID == (*pids)[i] &&
+               std::find(pids->begin(), pids->end(), p.th32ProcessID) == pids->end())
+        pids->push_back(p.th32ProcessID);
+    }
+  }
+  return running;
 }
 
 static HWND wait_for_window(const std::vector<DWORD>& roots, int timeout_ms) {
@@ -164,8 +172,7 @@ static HWND wait_for_window(const std::vector<DWORD>& roots, int timeout_ms) {
     EnumWindows(enum_proc, (LPARAM)&s);
     if (s.found) return s.found;
     if (GetTickCount64() >= next_expand) {
-      size_t before = s.pids.size();
-      for (size_t i = 0; i < before; i++) add_child_pids(s.pids[i], &s.pids);
+      if (!grow_tree(&s.pids)) return nullptr;
       next_expand = GetTickCount64() + 400;
     }
     Sleep(50);
@@ -284,7 +291,7 @@ int run(const Config& cfg, const std::wstring& raw_command_line) {
       bool moved = vd::move_window(hwnd, wanted);
       logf("launch: window %p -> desktop %d : %s", (void*)hwnd, wanted, moved ? "moved" : "failed");
     } else {
-      logf("launch: no window after %dms; left on the current desktop", cfg.window_timeout_ms);
+      log_line("launch: the app ended or showed no window in time; no window was moved");
     }
   }
 

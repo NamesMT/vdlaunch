@@ -84,6 +84,8 @@ extern DWORD        create_error, shell_error;  // non-zero: that launch call fa
 extern std::wstring fail_move_from;    // a move of this path fails
 extern Launch       created, shelled;
 extern int          dialogs;
+extern bool         desktops;          // virtual desktops are available
+extern int          window_polls;
 std::string host(const std::wstring& path);
 }
 
@@ -133,7 +135,7 @@ inline DWORD WaitForSingleObject(HANDLE, DWORD) { return 0; }
 inline BOOL GetExitCodeProcess(HANDLE, DWORD* c) { *c = 0; return 1; }
 inline ULONGLONG GetTickCount64() { static ULONGLONG t; return t += 1000; }
 inline void Sleep(DWORD) {}
-inline BOOL EnumWindows(WNDENUMPROC, LPARAM) { return 1; }
+inline BOOL EnumWindows(WNDENUMPROC, LPARAM) { shim::window_polls++; return 1; }
 inline DWORD GetWindowThreadProcessId(HWND, DWORD*) { return 0; }
 inline BOOL IsWindowVisible(HWND) { return 0; }
 inline HWND GetWindow(HWND, UINT) { return nullptr; }

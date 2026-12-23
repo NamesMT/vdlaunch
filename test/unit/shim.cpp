@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <shellapi.h>
+#include <tlhelp32.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -11,7 +12,10 @@ std::wstring cwd = L"C:\\app", exe = L"C:\\app\\app.exe", cmdline;
 DWORD        error, create_error, shell_error;
 std::wstring fail_move_from;
 Launch       created, shelled;
-int          dialogs;
+int          dialogs, window_polls;
+bool         desktops;
+std::vector<PROCESSENTRY32W> processes;
+size_t       next_process;
 
 static std::string narrow(const std::wstring& w) {
   std::string o;
@@ -134,6 +138,7 @@ BOOL CreateProcessW(const wchar_t* app, wchar_t* cmd, void*, void*, BOOL, DWORD,
   created = {true, app, cmd, dir ? dir : L"", L"", {}};
   for (auto* e = (wchar_t*)env; *e; e += wcslen(e) + 1) created.env.push_back(e);
   *pi = {};
+  pi->dwProcessId = 7;
   return 1;
 }
 BOOL ShellExecuteExW(SHELLEXECUTEINFOW* s) {
@@ -173,9 +178,9 @@ LPWSTR* CommandLineToArgvW(const wchar_t* s, int* argc) {
   return out;
 }
 
-// The COM engine needs a real Windows shell; here it is simply unavailable.
+// The COM engine needs a real Windows shell; here it is unavailable unless a case asks for it.
 namespace vd {
-bool init() { return false; }
+bool init() { return shim::desktops; }
 void shutdown() {}
 int count() { return 0; }
 int current_index() { return -1; }
@@ -184,5 +189,9 @@ bool switch_desktop(int) { return false; }
 bool remove_desktop(int, int) { return false; }
 bool move_window(HWND, int) { return false; }
 const EngineInfo& engine_info() { static EngineInfo e; return e; }
-ResolvedDesktop resolve(const std::string&, bool) { return {}; }
+ResolvedDesktop resolve(const std::string&, bool) {
+  ResolvedDesktop r;
+  if (shim::desktops) { r.index = 2; r.ok = true; }
+  return r;
+}
 }
