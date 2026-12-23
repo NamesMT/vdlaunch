@@ -36,7 +36,8 @@ Keys written before any `[section]` header count as `[launch]`, so a one-line
 `desktop = 2` is enough on its own.
 
 Lines starting with `;` or `#` are comments. So is anything after a `;` that follows a
-space, unless it is inside quotes: write `args = "a ; b"` to keep one.
+space, unless it is inside quotes: write `args = "a ; b"` to keep one. Doubled outer quotes do not
+protect it.
 
 One pair of quotes around a whole value is removed, so `args = "--a --b"` passes two
 arguments. To pass a single quoted argument, double the outer pair:
