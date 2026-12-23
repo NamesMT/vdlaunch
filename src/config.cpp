@@ -34,17 +34,13 @@ std::wstring expand_env(const std::wstring& in, const Config& cfg) {
       wchar_t buf[MAX_PATH * 2] = {};
       GetCurrentDirectoryW(MAX_PATH * 2, buf);
       repl = buf;
-    } else if (iequalsw(name, L"APPDATA") || iequalsw(name, L"LOCALAPPDATA") || iequalsw(name, L"TEMP")) {
-      wchar_t buf[MAX_PATH * 2] = {};
-      DWORD n = GetEnvironmentVariableW(name.c_str(), buf, MAX_PATH * 2);
-      if (n > 0 && n < MAX_PATH * 2) repl = buf;
     } else if (iequalsw(name, L"DESKTOP")) {
       wchar_t buf[MAX_PATH] = {};
       if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_DESKTOPDIRECTORY, nullptr, 0, buf))) repl = buf;
     } else {
-      wchar_t buf[MAX_PATH * 4] = {};
-      DWORD n = GetEnvironmentVariableW(name.c_str(), buf, MAX_PATH * 4);
-      if (n > 0 && n < MAX_PATH * 4) repl = buf;
+      std::vector<wchar_t> buf(32768);   // the longest value Windows allows
+      DWORD n = GetEnvironmentVariableW(name.c_str(), buf.data(), (DWORD)buf.size());
+      if (n > 0 && n < buf.size()) repl.assign(buf.data(), n);
     }
 
     if (repl.empty()) out += in.substr(i, end - i + 1);
@@ -156,6 +152,8 @@ Config config_load(const std::wstring& command_line) {
     if (cfg.target_raw.find('%') != std::string::npos) cfg.target_raw = utf8(expand_env(wide(cfg.target_raw), cfg));
     cfg.target = path_beside_exe(wide(cfg.target_raw));
   }
+  cfg.args_custom = utf8(expand_env(wide(cfg.args_custom), cfg));
+  for (auto& e : cfg.env_set) e.second = expand_env(e.second, cfg);
   if (cfg.cwd == CwdMode::Custom) cfg.cwd_custom = path_beside_exe(expand_env(cfg.cwd_custom, cfg));
 
   if (cfg.window_timeout_ms == 0) cfg.window_timeout_ms = 15000;

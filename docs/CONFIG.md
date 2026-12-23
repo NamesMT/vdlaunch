@@ -86,7 +86,8 @@ desktop = +1
 ## Values
 
 `%EXE_DIR%`, `%EXE%`, `%TARGET%`, `%TARGET_DIR%`, `%CWD%`, `%APPDATA%`,
-`%LOCALAPPDATA%`, `%DESKTOP%` and ordinary `%VARS%` expand in any value.
+`%LOCALAPPDATA%`, `%DESKTOP%` and ordinary `%VARS%` expand in `target`, `cwd`, `args`
+and `env.NAME`. Unknown names are left as written.
 
 ## Launcher switches
 
