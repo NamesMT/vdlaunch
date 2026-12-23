@@ -1,4 +1,5 @@
 #include "unit.h"
+#include <tlhelp32.h>
 
 static void app(const char* ini) {
   put(L"C:\\app\\_app.exe", "app");
@@ -87,4 +88,26 @@ TEST(other_launch_errors_stay_errors) {
   EQ(launch(L""), 3);
   EQ(shim::shelled.called, false);
   EQ(shim::dialogs, 1);
+}
+
+static PROCESSENTRY32W process(DWORD pid, DWORD parent) {
+  PROCESSENTRY32W p = {};
+  p.th32ProcessID = pid; p.th32ParentProcessID = parent; p.cntThreads = 1;
+  return p;
+}
+
+TEST(ended_target_stops_the_window_wait) {
+  app("desktop = 2\n");
+  shim::desktops = true;
+  shim::processes = {process(4, 0)};
+  EQ(launch(L""), 0);
+  EQ(shim::window_polls, 1);
+}
+
+TEST(child_of_an_ended_target_is_still_awaited) {
+  app("desktop = 2\n");
+  shim::desktops = true;
+  shim::processes = {process(10, 9), process(9, 7)};
+  EQ(launch(L""), 0);
+  EQ(shim::window_polls > 3, true);
 }
