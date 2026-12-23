@@ -54,6 +54,9 @@ space, unless it is inside quotes: write `args = "a ; b"` to keep one.
 | `env.NAME` | sets `NAME` | |
 | `env.un.NAME` | removes `NAME` (any value but `0`) | |
 
+Relative `target` and `cwd` paths start at the launcher's folder, wherever it is called
+from. Use `%CWD%` for the caller's folder.
+
 `desktop` is 1-based, matching Task View. `+n`/`-n` are relative to the desktop you
 are on. Out-of-range indexes grow by creating desktops when `create = true`.
 
