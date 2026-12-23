@@ -44,3 +44,42 @@ static void updated_app() {
   put(L"C:\\app\\app.vdlaunch.ini", "desktop = 5\n");
   put(L"C:\\app\\vdlaunch.ini", "desktop = 9\n");
 }
+
+TEST(force_rewraps_an_updated_app) {
+  updated_app();
+  EQ(wrap(L"app", "2", true), 0);
+  EQ(get(L"C:\\app\\app.exe"), kLauncher);
+  EQ(get(L"C:\\app\\_app.exe"), "app v2");
+  EQ(get(L"C:\\app\\_app.exe.vdlold"), "<missing>");
+  EQ(get(L"C:\\app\\app.vdlaunch.ini.bak"), "desktop = 5\n");
+}
+
+static void expect_untouched() {
+  EQ(get(L"C:\\app\\app.exe"), "app v2");
+  EQ(get(L"C:\\app\\_app.exe"), "app v1");
+  EQ(get(L"C:\\app\\app.vdlaunch.ini"), "desktop = 5\n");
+  EQ(get(L"C:\\app\\vdlaunch.ini"), "desktop = 9\n");
+  EQ(get(L"C:\\app\\app.exe.vdlnew"), "<missing>");
+  EQ(get(L"C:\\app\\_app.exe.vdlold"), "<missing>");
+}
+
+TEST(failed_rename_restores_everything) {
+  updated_app();
+  shim::fail_move_from = L"C:\\app\\app.exe";
+  EQ(wrap(L"app", "2", true), 3);
+  expect_untouched();
+}
+
+TEST(failed_placement_restores_everything) {
+  updated_app();
+  shim::fail_move_from = L"C:\\app\\app.exe.vdlnew";
+  EQ(wrap(L"app", "2", true), 3);
+  expect_untouched();
+}
+
+TEST(failed_ini_backup_restores_everything) {
+  updated_app();
+  shim::fail_move_from = L"C:\\app\\app.vdlaunch.ini";
+  EQ(wrap(L"app", "2", true), 3);
+  expect_untouched();
+}
