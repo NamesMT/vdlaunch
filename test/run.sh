@@ -465,7 +465,7 @@ TESTTAG=s9 write_runner "$WORK_DIR/s9" "chat.exe" "$(winpath 's9/o.txt')" hi
 run_creator "$WORK_DIR/s9" "--name chat --desktop 2 --switch false --create true -y" >/dev/null
 [ -f "$WORK_DIR/s9/_chat.exe" ] && ok "9b.1 original renamed to _chat.exe" || bad "9b.1 original renamed" "missing"
 [ -f "$WORK_DIR/s9/chat.exe" ]  && ok "9b.2 wrapper written as chat.exe"   || bad "9b.2 wrapper written" "missing"
-INI=$(tr -d '\r' < "$WORK_DIR/s9/vdlaunch.ini" 2>/dev/null)
+INI=$(tr -d '\r' < "$WORK_DIR/s9/chat.vdlaunch.ini" 2>/dev/null)
 contains "9b.3 ini targets the backup"   "$INI" "target = _chat.exe"
 contains "9b.4 ini records the desktop"  "$INI" "desktop = 2"
 contains "9b.5 wrapper is the x64 build" "$(python3 -c "
@@ -492,7 +492,7 @@ fresh s9e
 cp "$ROOT/dist/vdlaunchCreator.exe" "$WORK_DIR/s9e/"
 cp "$WORK_DIR/bin64/mock.exe"       "$WORK_DIR/s9e/app.exe"
 run_creator "$WORK_DIR/s9e" "--name app --desktop 4 -y" >/dev/null
-INI=$(tr -d '\r' < "$WORK_DIR/s9e/vdlaunch.ini" 2>/dev/null)
+INI=$(tr -d '\r' < "$WORK_DIR/s9e/app.vdlaunch.ini" 2>/dev/null)
 contains "9e.1 omitted keys stay out of the ini" "$INI" "desktop = 4"
 check    "9e.2 switch omitted"  "$(printf '%s' "$INI" | grep -c '^switch')" "0"
 check    "9e.3 create omitted"  "$(printf '%s' "$INI" | grep -c '^create')" "0"
@@ -512,10 +512,10 @@ print('x86' if struct.unpack_from('<H',d,pe+4)[0]==0x14c else 'x64')")" "x86"
 fresh s9g
 cp "$ROOT/dist/vdlaunchCreator.exe" "$WORK_DIR/s9g/"
 cp "$WORK_DIR/bin64/mock.exe"       "$WORK_DIR/s9g/app.exe"
-printf 'desktop = 9\r\n' > "$WORK_DIR/s9g/vdlaunch.ini"
+printf 'desktop = 9\r\n' > "$WORK_DIR/s9g/app.vdlaunch.ini"
 run_creator "$WORK_DIR/s9g" "--name app --desktop 2 -y" >/dev/null
-contains "9g.1 previous ini kept as .bak" "$(tr -d '\r' < "$WORK_DIR/s9g/vdlaunch.ini.bak" 2>/dev/null)" "desktop = 9"
-contains "9g.2 new ini written"           "$(tr -d '\r' < "$WORK_DIR/s9g/vdlaunch.ini" 2>/dev/null)" "desktop = 2"
+contains "9g.1 previous ini kept as .bak" "$(tr -d '\r' < "$WORK_DIR/s9g/app.vdlaunch.ini.bak" 2>/dev/null)" "desktop = 9"
+contains "9g.2 new ini written"           "$(tr -d '\r' < "$WORK_DIR/s9g/app.vdlaunch.ini" 2>/dev/null)" "desktop = 2"
 
 # 9h: a missing program is reported, not guessed
 RC=$(run_creator "$WORK_DIR/s9g" "--name nosuchapp --desktop 2 -y")

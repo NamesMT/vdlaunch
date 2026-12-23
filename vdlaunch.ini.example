@@ -1,4 +1,4 @@
-; Copy next to the launcher as vdlaunch.ini
+; Copy next to app.exe (the launcher) as app.vdlaunch.ini, or vdlaunch.ini to share it
 [launch]
 target  = auto   ; auto = _<this exe>.exe in the same folder
 desktop = 2      ; 1-based, so this is "Desktop 2" in Task View

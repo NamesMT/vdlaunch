@@ -6,7 +6,7 @@
 | --- | --- |
 | `src/main.cpp` | Entry point. Routes `--help`/`--version`/`--print-config`/`--diag`/`--cleanup-desktops`, else launches |
 | `src/switches.cpp` | Single-pass command-line split: our leading switches vs the app's tail |
-| `src/config.cpp` | `vdlaunch.ini` → `Config`; `[apps.*]` rule matching; `%VAR%` expansion |
+| `src/config.cpp` | `<exe>.vdlaunch.ini` or `vdlaunch.ini` → `Config`; `[apps.*]` rule matching; `%VAR%` expansion |
 | `src/ini.cpp` | Minimal ini reader (sections, `key=value`, `;`/`#` comments) |
 | `src/launch.cpp` | Builds the command line and environment, `CreateProcessW`, window placement |
 | `src/desktop.cpp` | The whole COM engine — see [COM.md](COM.md) |

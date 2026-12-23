@@ -52,6 +52,10 @@ std::wstring path_join(const std::wstring& a, const std::wstring& b) {
   return r + b;
 }
 
+std::wstring strip_ext(const std::wstring& file_name) {
+  return file_name.substr(0, file_name.find_last_of(L'.'));
+}
+
 std::wstring path_dir(const std::wstring& p) {
   size_t s = p.find_last_of(L"\\/");
   return s == std::wstring::npos ? L"" : p.substr(0, s);

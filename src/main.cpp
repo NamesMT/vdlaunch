@@ -29,7 +29,8 @@ static void attach_parent_console() {
 static void print_usage() {
   attach_parent_console();
   fprintf(stderr, "vdlaunch %s - launch a program on a Windows virtual desktop\n", kVersion);
-  fprintf(stderr, "The target app and its desktop are read from vdlaunch.ini beside this exe,\n");
+  fprintf(stderr, "The target app and its desktop are read from thisname.vdlaunch.ini or\n");
+  fprintf(stderr, "vdlaunch.ini beside this exe,\n");
   fprintf(stderr, "or from _%s in the same folder when no config exists.\n", "thisname.exe");
   fprintf(stderr, "All arguments are passed through to the target.\n\n");
   fprintf(stderr, "Launcher switches (recognised only in the leading position):\n");

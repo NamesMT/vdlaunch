@@ -9,7 +9,7 @@ associations and updaters keep working.
 ```
 app.exe          ->  _app.exe          the real app
 vdlaunch64.exe   ->  app.exe           the wrapper
-vdlaunch.ini                           your desktop choice
+app.vdlaunch.ini                       your desktop choice
 ```
 
 ## Set up
@@ -25,7 +25,7 @@ Wait for the app to exit? [auto/always/never]:
 ```
 
 It renames `myapp.exe` → `_myapp.exe`, writes the matching-bitness launcher as
-`myapp.exe`, and writes `vdlaunch.ini`. Blank answers keep the launcher defaults.
+`myapp.exe`, and writes `myapp.vdlaunch.ini`. Blank answers keep the launcher defaults.
 Add `--dry-run` to preview, `-y` to skip confirmation.
 
 **Manual** — no tooling, four steps:
@@ -33,7 +33,8 @@ Add `--dry-run` to preview, `-y` to skip confirmation.
 1. Download `vdlaunch64.exe` from [Releases](../../releases).
 2. Rename `app.exe` → `_app.exe`.
 3. Copy `vdlaunch64.exe` in and rename it to `app.exe`.
-4. Optional: `vdlaunch.ini` beside it chooses the desktop.
+4. Optional: `app.vdlaunch.ini` beside it chooses the desktop. A plain `vdlaunch.ini` also
+   works and is shared by every launcher in the folder without its own.
 
 ```ini
 [launch]
