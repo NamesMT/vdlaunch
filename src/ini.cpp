@@ -98,6 +98,11 @@ IniFile ini_parse_file(const std::string& path) {
   fclose(f);
   if (data.size() >= 3 && (unsigned char)data[0] == 0xEF && (unsigned char)data[1] == 0xBB && (unsigned char)data[2] == 0xBF)
     data.erase(0, 3);
+  else if (data.size() >= 2 && (unsigned char)data[0] == 0xFF && (unsigned char)data[1] == 0xFE) {
+    std::wstring w;  // UTF-16LE, which Windows PowerShell's ">" writes
+    for (size_t i = 2; i + 1 < data.size(); i += 2) w += (wchar_t)((unsigned char)data[i] | (unsigned char)data[i + 1] << 8);
+    data = utf8(w);
+  }
   return ini_parse(data);
 }
 
