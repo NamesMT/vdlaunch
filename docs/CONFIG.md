@@ -33,6 +33,9 @@ working file is in [`../vdlaunch.ini.example`](../vdlaunch.ini.example).
 Keys written before any `[section]` header count as `[launch]`, so a one-line
 `desktop = 2` is enough on its own.
 
+Lines starting with `;` or `#` are comments. So is anything after a `;` that follows a
+space, unless it is inside quotes: write `args = "a ; b"` to keep one.
+
 ## `[launch]`
 
 | Key | Values | Default |

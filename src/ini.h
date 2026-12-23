@@ -27,7 +27,8 @@ struct IniFile {
   const std::string* value(const std::string& section, const std::string& key) const;
 };
 
-// Minimal INI reader: `[section]`, `key=value`, `;`/`#` comments, no escapes.
+// Minimal INI reader: `[section]`, `key=value`, `;`/`#` comment lines,
+// trailing ` ;` comments, no escapes.
 IniFile ini_parse_file(const std::string& path);
 IniFile ini_parse(const std::string& text);
 

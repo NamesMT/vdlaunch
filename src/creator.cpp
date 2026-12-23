@@ -104,7 +104,9 @@ static bool extract_resource(int id, const std::wstring& out, std::string* err) 
 static bool write_ini(const std::wstring& path, const CreatorOptions& opt,
                       const std::wstring& target, std::string* err) {
   std::string ini = "[launch]\r\n";
-  ini += "target = " + utf8(target) + "\r\n";
+  // Unquoted, " ;" in a file name would start a comment.
+  bool quote = target.find(L';') != std::wstring::npos;
+  ini += "target = " + (quote ? "\"" + utf8(target) + "\"" : utf8(target)) + "\r\n";
   if (!opt.desktop.empty()) ini += "desktop = " + opt.desktop + "\r\n";
   if (opt.have_switch) ini += std::string("switch = ") + (opt.switch_to ? "true" : "false") + "\r\n";
   if (opt.have_create) ini += std::string("create = ") + (opt.create ? "true" : "false") + "\r\n";

@@ -30,6 +30,17 @@ const std::string* IniFile::value(const std::string& sec, const std::string& key
   return s ? s->get(key) : nullptr;
 }
 
+// Cuts a trailing "; note". The semicolon must follow whitespace and sit outside
+// quotes, because values such as PATH lists hold bare ones.
+static std::string strip_comment(const std::string& s) {
+  bool quoted = false;
+  for (size_t i = 0; i < s.size(); i++) {
+    if (s[i] == '"') quoted = !quoted;
+    else if (s[i] == ';' && !quoted && i > 0 && (s[i - 1] == ' ' || s[i - 1] == '\t')) return s.substr(0, i);
+  }
+  return s;
+}
+
 IniFile ini_parse(const std::string& text) {
   IniFile ini;
   IniSection* cur = nullptr;
@@ -58,7 +69,7 @@ IniFile ini_parse(const std::string& text) {
     size_t eq = s.find('=');
     if (eq == std::string::npos) continue;
     std::string key = trim(s.substr(0, eq));
-    std::string val = trim(s.substr(eq + 1));
+    std::string val = trim(strip_comment(s.substr(eq + 1)));
     if (val.size() >= 2 && val.front() == '"' && val.back() == '"') val = val.substr(1, val.size() - 2);
     if (key.empty()) continue;
     if (!cur) {
