@@ -63,6 +63,9 @@ arguments. To pass a single quoted argument, double the outer pair:
 Relative `target` and `cwd` paths start at the launcher's folder, wherever it is called
 from. Use `%CWD%` for the caller's folder.
 
+A target that needs administrator rights shows the usual UAC prompt. Windows does not hand
+our environment to it, so `env.*` keys have no effect on such an app.
+
 `desktop` is 1-based, matching Task View. `+n`/`-n` are relative to the desktop you
 are on. Out-of-range indexes grow by creating desktops when `create = true`.
 

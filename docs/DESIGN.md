@@ -46,7 +46,9 @@ Two shipped bugs to avoid repeating:
    is never dragged away.
 4. Wait policy: `auto` waits for console targets (and when a console is attached),
    detaches GUI targets.
-5. Return the target's exit code when waiting; `0` when detached.
+5. A target that needs administrator rights fails `CreateProcessW` with error 740; retry it with
+   `ShellExecuteExW` and `runas`. A declined UAC prompt exits 3 without a dialog.
+6. Return the target's exit code when waiting; `0` when detached.
 
 Working directory defaults to the **target's** folder, matching how Windows resolves
 the working directory from an executable path.

@@ -111,6 +111,7 @@ FILE* _wfopen(const wchar_t*, const wchar_t*);
 
 inline void* LocalFree(void* p) { return p; }
 inline DWORD GetLastError() { return shim::error; }
+inline void SetLastError(DWORD e) { shim::error = e; }
 inline BOOL FlushFileBuffers(HANDLE) { return 1; }
 inline void InitializeCriticalSection(void*) {}
 inline void EnterCriticalSection(void*) {}

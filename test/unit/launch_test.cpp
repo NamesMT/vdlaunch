@@ -54,6 +54,33 @@ TEST(args_doubled_outer_quotes) {
   EQ(cmdline(), L"C:\\app\\_app.exe \"C:\\my docs\\a.txt\"");
 }
 
+TEST(elevated_target_goes_through_the_shell) {
+  app(nullptr);
+  shim::create_error = ERROR_ELEVATION_REQUIRED;
+  EQ(launch(L"\"a b\" c"), 0);
+  EQ(shim::shelled.verb, L"runas");
+  EQ(shim::shelled.app, L"C:\\app\\_app.exe");
+  EQ(shim::shelled.params, L"\"a b\" c");
+  EQ(shim::shelled.cwd, L"C:\\app");
+  EQ(shim::dialogs, 0);
+}
+
+TEST(elevated_target_with_args_all) {
+  app("args = all\n");
+  shim::create_error = ERROR_ELEVATION_REQUIRED;
+  EQ(launch(L"\"a b\" c"), 0);
+  EQ(shim::shelled.params, L"\"a b\" c");
+}
+
+TEST(declined_elevation_is_quiet) {
+  app(nullptr);
+  shim::create_error = ERROR_ELEVATION_REQUIRED;
+  shim::shell_error = ERROR_CANCELLED;
+  EQ(launch(L""), 3);
+  EQ(shim::shelled.called, true);
+  EQ(shim::dialogs, 0);
+}
+
 TEST(other_launch_errors_stay_errors) {
   app(nullptr);
   shim::create_error = 5;

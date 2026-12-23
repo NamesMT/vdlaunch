@@ -1,6 +1,8 @@
 #include "launch.h"
 #include "desktop.h"
 #include "util.h"
+#include <objbase.h>
+#include <shellapi.h>
 #include <tlhelp32.h>
 #include <vector>
 #include <algorithm>
@@ -44,17 +46,19 @@ bool build_plan(const Config& cfg, const std::wstring& raw_command_line, LaunchP
 
   switch (cfg.args) {
     case ArgMode::Custom:
-      if (!cfg.args_custom.empty()) line += L" " + wide(cfg.args_custom);
-      else if (!tail_override().empty()) line += L" " + tail_override();
+      if (!cfg.args_custom.empty()) plan->params = wide(cfg.args_custom);
+      else plan->params = tail_override();
       break;
     case ArgMode::All:
       // The caller's whole command line, including our own path.
       line = raw_command_line;
+      plan->params = args_after_exe(raw_command_line);
       break;
     case ArgMode::None:
       break;
   }
 
+  if (cfg.args != ArgMode::All && !plan->params.empty()) line += L" " + plan->params;
   plan->cmdline = line;
 
   switch (cfg.cwd) {
@@ -186,6 +190,26 @@ static bool target_is_console(const std::wstring& path) {
   return console;
 }
 
+// CreateProcess refuses a target whose manifest asks for administrator rights;
+// only the shell can show the UAC prompt. `process` may come back null.
+static bool launch_elevated(const LaunchPlan& plan, HANDLE* process) {
+  bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE));
+  SHELLEXECUTEINFOW sei = {};
+  sei.cbSize = sizeof(sei);
+  sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+  sei.lpVerb = L"runas";
+  sei.lpFile = plan.target.c_str();
+  sei.lpParameters = plan.params.c_str();
+  sei.lpDirectory = plan.use_workdir ? plan.workdir.c_str() : nullptr;
+  sei.nShow = SW_SHOWNORMAL;
+  bool ok = ShellExecuteExW(&sei);
+  DWORD err = GetLastError();
+  if (com) CoUninitialize();
+  *process = sei.hProcess;
+  SetLastError(err);
+  return ok;
+}
+
 int run(const Config& cfg, const std::wstring& raw_command_line) {
   LaunchPlan plan;
   std::string error;
@@ -237,17 +261,24 @@ int run(const Config& cfg, const std::wstring& raw_command_line) {
                            env.data(),
                            plan.use_workdir ? plan.workdir.c_str() : nullptr,
                            &si, &pi);
+  DWORD err = ok ? 0 : GetLastError();
+  if (err == ERROR_ELEVATION_REQUIRED) {
+    logf("launch: target needs administrator rights; asking through the shell");
+    if (!cfg.env_set.empty() || !cfg.env_unset.empty()) logf("launch: env.* keys do not reach an elevated app");
+    ok = launch_elevated(plan, &pi.hProcess);
+    err = ok ? 0 : GetLastError();
+    if (pi.hProcess) pi.dwProcessId = GetProcessId(pi.hProcess);
+  }
   if (!ok) {
-    DWORD err = GetLastError();
-    logf("launch: CreateProcessW failed (%lu)", (unsigned long)err);
-    if (!cfg.quiet)
+    logf("launch: could not start the target (%lu)", (unsigned long)err);
+    if (!cfg.quiet && err != ERROR_CANCELLED)
       MessageBoxW(nullptr, (L"vdlaunch could not start:\n" + plan.target + L"\n\nError " +
                             std::to_wstring(err)).c_str(), L"vdlaunch", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     return 3;
   }
-  CloseHandle(pi.hThread);
+  if (pi.hThread) CloseHandle(pi.hThread);
 
-  if (want_window_move && wanted > 0) {
+  if (want_window_move && wanted > 0 && pi.dwProcessId) {
     std::vector<DWORD> pids{pi.dwProcessId};
     HWND hwnd = wait_for_window(pids, cfg.window_timeout_ms);
     if (hwnd) {
@@ -265,11 +296,11 @@ int run(const Config& cfg, const std::wstring& raw_command_line) {
   }
 
   DWORD code = 0;
-  if (w == WaitMode::Always) {
+  if (w == WaitMode::Always && pi.hProcess) {
     WaitForSingleObject(pi.hProcess, INFINITE);
     GetExitCodeProcess(pi.hProcess, &code);
   }
-  CloseHandle(pi.hProcess);
+  if (pi.hProcess) CloseHandle(pi.hProcess);
   vd::shutdown();
   return (int)code;
 }

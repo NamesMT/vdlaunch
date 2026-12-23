@@ -8,6 +8,7 @@ namespace vd {
 struct LaunchPlan {
   std::wstring target;
   std::wstring cmdline;
+  std::wstring params;   // cmdline without argv[0]
   std::wstring workdir;
   bool         use_workdir = false;
 };
