@@ -10,8 +10,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MOCKS="$ROOT/.mocks"
-WORK_DIR="/mnt/c/Users/Administrator/Desktop/vdtest"
-WORK_WIN='C:\Users\Administrator\Desktop\vdtest'
+WORK_WIN="$(powershell.exe -NoProfile -Command "[Environment]::GetFolderPath('LocalApplicationData')" | tr -d '\r')\\Temp\\vdlaunch-test"
+WORK_DIR="$(wslpath -u "$WORK_WIN")"
 
 PASS=0
 FAIL=0
@@ -192,7 +192,10 @@ contains "2.2 equals preserved"     "$OUT" 'arg2=[c=d]'
 contains "2.3 flag preserved"       "$OUT" 'arg3=[--flag=value]'
 contains "2.4 slash preserved"      "$OUT" 'arg4=[/slash]'
 contains "2.5 embedded quote kept"  "$OUT" 'quote\"inside'
-contains "2.6 utf-8 preserved"      "$OUT" '日本語'
+# The console code page may garble it before the launcher sees it, so compare with a direct launch.
+sed 's/^launcher\.exe/target.exe/; s/o\.txt/direct.txt/' "$WORK_DIR/s2/run.bat" > "$WORK_DIR/s2/direct.bat"
+( cd "$WORK_DIR/s2" && cmd.exe /c "cd /d $WORK_WIN\\s2 && direct.bat" ) >/dev/null 2>&1
+check    "2.6 non-ASCII same as a direct launch" "$(grep -a '^arg6=' "$WORK_DIR/s2/o.txt")" "$(grep -a '^arg6=' "$WORK_DIR/s2/direct.txt")"
 contains "2.7 inner spaces kept"    "$OUT" 'arg7=[--name=trailing space]'
 
 # ---------------------------------------------------------------- 3
@@ -536,3 +539,4 @@ if [ "$FAIL" -ne 0 ]; then
   for n in "${FAILED_NAMES[@]}"; do echo "  - $n"; done
   exit 1
 fi
+rm -rf "${WORK_DIR:?}"
