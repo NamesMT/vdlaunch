@@ -59,8 +59,8 @@ Schema and key semantics: [CONFIG.md](CONFIG.md). Design points worth knowing he
 
 - `[apps.<glob>]` sections match this exe's name or the raw command line; later
   matches win, so `[launch]` is read first.
-- An unset name is emitted as `NAME=` rather than dropped, because that is what makes
-  the CRT's `getenv` return NULL for it.
+- An unset name is left out of the environment block. `NAME=` would define it as empty, which
+  many programs read as set.
 - Later `env.`/`env.un.` definitions replace earlier ones.
 
 ## The creator (`vdlaunchCreator.exe`)

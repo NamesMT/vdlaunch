@@ -19,3 +19,13 @@ TEST(true_values_mean_on) {
   EQ(c.has_desktop, false);
   EQ(c.env_unset.size(), 1);
 }
+
+TEST(env_un_removes_the_variable) {
+  put(L"C:\\app\\_app.exe", "app");
+  put(L"C:\\app\\vdlaunch.ini", "env.un.VDL_DROP = 1\n");
+  setenv("VDL_DROP", "x", 1);
+  setenv("VDL_KEEP", "y", 1);
+  launch(L"");
+  EQ(env("VDL_DROP"), "<absent>");
+  EQ(env("VDL_KEEP"), "VDL_KEEP=y");
+}
