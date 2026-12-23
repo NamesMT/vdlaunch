@@ -10,6 +10,7 @@ std::wstring exe_path();
 std::wstring exe_dir();
 std::wstring exe_name();
 std::wstring path_join(const std::wstring& a, const std::wstring& b);
+std::wstring strip_ext(const std::wstring& file_name);
 std::wstring path_dir(const std::wstring& p);
 // Relative to the caller's current directory; for command-line paths only.
 std::wstring path_abs(const std::wstring& p);

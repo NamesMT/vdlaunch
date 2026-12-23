@@ -133,7 +133,12 @@ static void apply_section(Config& cfg, const IniSection& s) {
 
 Config config_load(const std::wstring& command_line) {
   Config cfg;
-  std::wstring path = g_ini_override.empty() ? path_join(exe_dir(), L"vdlaunch.ini") : g_ini_override;
+  std::wstring path = g_ini_override;
+  if (path.empty()) {
+    // app.vdlaunch.ini wins over the shared file, so one folder can hold several wrapped apps.
+    path = path_join(exe_dir(), strip_ext(exe_name()) + L".vdlaunch.ini");
+    if (!file_exists(path)) path = path_join(exe_dir(), L"vdlaunch.ini");
+  }
   cfg.ini_path = utf8(path);
 
   IniFile ini = ini_parse_file(cfg.ini_path);
@@ -159,11 +164,7 @@ Config config_load(const std::wstring& command_line) {
   }
 
   if (cfg.auto_target) {
-    std::wstring self = exe_name();
-    std::wstring base = self;
-    size_t dot = base.find_last_of(L'.');
-    if (dot != std::wstring::npos) base = base.substr(0, dot);
-    cfg.target_raw = utf8(L"_" + base + L".exe");
+    cfg.target_raw = utf8(L"_" + strip_ext(exe_name()) + L".exe");
   }
 
   if (!cfg.target_raw.empty()) {

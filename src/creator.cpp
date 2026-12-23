@@ -115,13 +115,13 @@ static bool write_ini(const std::wstring& path, const CreatorOptions& opt,
   HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                          FILE_ATTRIBUTE_NORMAL, nullptr);
   if (f == INVALID_HANDLE_VALUE) {
-    *err = "cannot write vdlaunch.ini (error " + std::to_string(GetLastError()) + ")";
+    *err = "cannot write " + utf8(path) + " (error " + std::to_string(GetLastError()) + ")";
     return false;
   }
   DWORD written = 0;
   bool ok = WriteFile(f, ini.data(), (DWORD)ini.size(), &written, nullptr) && written == ini.size();
   CloseHandle(f);
-  if (!ok) *err = "short write to vdlaunch.ini";
+  if (!ok) *err = "short write to " + utf8(path);
   return ok;
 }
 
@@ -181,7 +181,8 @@ int creator_run(CreatorOptions& opt) {
 
   std::wstring target = path_join(dir, name + L".exe");
   std::wstring backup = path_join(dir, L"_" + name + L".exe");
-  std::wstring ini    = path_join(dir, L"vdlaunch.ini");
+  std::wstring ini_name = name + L".vdlaunch.ini";
+  std::wstring ini    = path_join(dir, ini_name);
 
   if (!file_exists(target)) {
     printf("\nNot found: %ls\n", target.c_str());
@@ -234,12 +235,14 @@ int creator_run(CreatorOptions& opt) {
   printf("\nPlan\n");
   printf("  %-22ls -> _%ls.exe\n", (name + L".exe").c_str(), name.c_str());
   printf("  write %-15ls (%s launcher)\n", (name + L".exe").c_str(), arch);
-  printf("  write vdlaunch.ini      desktop=%s%s%s%s\n",
+  printf("  write %ls  desktop=%s%s%s%s\n", ini_name.c_str(),
          opt.desktop.empty() ? "<default: new>" : opt.desktop.c_str(),
          opt.have_switch ? (opt.switch_to ? " switch=true" : " switch=false") : "",
          opt.have_create ? (opt.create ? " create=true" : " create=false") : "",
          opt.wait.empty() ? "" : (" wait=" + opt.wait).c_str());
-  if (ini_existed) printf("  keep the current vdlaunch.ini as vdlaunch.ini.bak\n");
+  if (ini_existed) printf("  keep the current %ls as %ls.bak\n", ini_name.c_str(), ini_name.c_str());
+  if (file_exists(path_join(dir, L"vdlaunch.ini")))
+    printf("  leave the shared vdlaunch.ini alone; %ls.exe stops reading it\n", name.c_str());
   if (file_exists(backup)) printf("  ! overwriting the existing %ls\n", backup.c_str());
 
   if (opt.dry_run) { printf("\nDry run: nothing changed.\n"); return 0; }
@@ -263,7 +266,7 @@ int creator_run(CreatorOptions& opt) {
   }
 
   if (ini_existed && !MoveFileExW(ini.c_str(), ini_backup.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-    printf("\nFailed to back up vdlaunch.ini (error %lu); nothing changed.\n", GetLastError());
+    printf("\nFailed to back up %ls (error %lu); nothing changed.\n", ini.c_str(), GetLastError());
     DeleteFileW(staged.c_str());
     return 3;
   }

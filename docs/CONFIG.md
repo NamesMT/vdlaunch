@@ -4,7 +4,7 @@
 
 Put the creator in the app's folder and run it. It prompts for the program name, desktop
 and the optional keys, then renames `name.exe` → `_name.exe`, writes the matching-bitness
-launcher as `name.exe`, and writes `vdlaunch.ini`. Blank answers omit the key, so the
+launcher as `name.exe`, and writes `name.vdlaunch.ini`. Blank answers omit the key, so the
 launcher default applies.
 
 ```sh
@@ -23,12 +23,14 @@ vdlaunchCreator.exe --name myapp --desktop +1 --dry-run    # preview only
 | `--force` | overwrite an existing `_name.exe` |
 | `-y`, `--yes` | skip the confirmation prompt |
 
-Refuses to wrap an app that is already a launcher, and keeps a previous `vdlaunch.ini`
-as `vdlaunch.ini.bak`. If any write fails it restores the original name.
+Refuses to wrap an app that is already a launcher, and keeps a previous
+`name.vdlaunch.ini` as `name.vdlaunch.ini.bak`. A shared `vdlaunch.ini` is left alone. If any write fails it restores the original name.
 
+## The file
 
-`vdlaunch.ini` sits beside the launcher. Every key is optional; the shortest
-working file is in [`../vdlaunch.ini.example`](../vdlaunch.ini.example).
+`app.exe` reads `app.vdlaunch.ini` beside it. If that is missing it reads `vdlaunch.ini`,
+which every launcher in the folder shares. Only one of the two is used; they are never
+merged. Every key is optional; the shortest working file is in [`../vdlaunch.ini.example`](../vdlaunch.ini.example).
 
 Keys written before any `[section]` header count as `[launch]`, so a one-line
 `desktop = 2` is enough on its own.
