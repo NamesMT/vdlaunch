@@ -11,7 +11,11 @@ std::wstring exe_dir();
 std::wstring exe_name();
 std::wstring path_join(const std::wstring& a, const std::wstring& b);
 std::wstring path_dir(const std::wstring& p);
+// Relative to the caller's current directory; for command-line paths only.
 std::wstring path_abs(const std::wstring& p);
+// Relative to this exe's folder, never the caller's: a document folder could hold
+// a planted exe of the same name.
+std::wstring path_beside_exe(const std::wstring& p);
 bool file_exists(const std::wstring& p);
 bool dir_exists(const std::wstring& p);
 

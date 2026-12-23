@@ -59,27 +59,21 @@ std::wstring path_dir(const std::wstring& p) {
 
 std::wstring path_abs(const std::wstring& p) {
   if (p.empty()) return p;
-  if (p.size() > 2 && p[1] == L':' && (p[2] == L'\\' || p[2] == L'/')) return p;
-
-  // Command-line paths resolve against the caller's directory, like a plain
-  // CreateProcess would, and only fall back to the launcher's own folder.
-  std::wstring bases[2];
-  wchar_t cwd[MAX_PATH] = {};
-  if (GetCurrentDirectoryW(MAX_PATH, cwd)) bases[0] = cwd;
-  if (p.size() > 1 && (p[0] == L'\\' || p[0] == L'/')) { bases[0].clear(); bases[1].clear(); }
-
-  for (int i = 0; i < 2; i++) {
-    std::wstring full = bases[i].empty() ? p : path_join(bases[i], p);
-    std::vector<wchar_t> buf(MAX_PATH * 2);
-    DWORD n = GetFullPathNameW(full.c_str(), (DWORD)buf.size(), buf.data(), nullptr);
-    if (n > 0 && n < buf.size()) {
-      std::wstring cand(buf.data(), n);
-      if (file_exists(cand)) return cand;
-      if (i == 1) return cand;
-    }
-    bases[i] = exe_dir();
+  std::vector<wchar_t> buf(MAX_PATH * 2);
+  DWORD n = GetFullPathNameW(p.c_str(), (DWORD)buf.size(), buf.data(), nullptr);
+  if (n >= buf.size()) {
+    buf.resize(n + 1);
+    n = GetFullPathNameW(p.c_str(), (DWORD)buf.size(), buf.data(), nullptr);
   }
-  return path_join(exe_dir(), p);
+  return n > 0 && n < buf.size() ? std::wstring(buf.data(), n) : p;
+}
+
+std::wstring path_beside_exe(const std::wstring& p) {
+  auto slash = [&](size_t i) { return i < p.size() && (p[i] == L'\\' || p[i] == L'/'); };
+  if (p.empty() || (p.size() > 1 && p[1] == L':') || (slash(0) && slash(1))) return path_abs(p);
+  std::wstring dir = exe_dir();
+  if (slash(0)) return path_abs(dir.size() > 1 && dir[1] == L':' ? dir.substr(0, 2) + p : p);
+  return path_abs(path_join(dir, p));
 }
 
 bool file_exists(const std::wstring& p) {

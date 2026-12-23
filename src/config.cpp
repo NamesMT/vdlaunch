@@ -168,9 +168,9 @@ Config config_load(const std::wstring& command_line) {
 
   if (!cfg.target_raw.empty()) {
     if (cfg.target_raw.find('%') != std::string::npos) cfg.target_raw = utf8(expand_env(wide(cfg.target_raw), cfg));
-    cfg.target = path_abs(wide(cfg.target_raw));
+    cfg.target = path_beside_exe(wide(cfg.target_raw));
   }
-  if (cfg.cwd == CwdMode::Custom) cfg.cwd_custom = expand_env(cfg.cwd_custom, cfg);
+  if (cfg.cwd == CwdMode::Custom) cfg.cwd_custom = path_beside_exe(expand_env(cfg.cwd_custom, cfg));
 
   if (cfg.window_timeout_ms == 0) cfg.window_timeout_ms = 15000;
   logf("config: args=%d tail=[%s] custom=[%s]", (int)cfg.args, utf8(cfg.args == ArgMode::All ? L"" : tail_override()).c_str(), cfg.args_custom.c_str());

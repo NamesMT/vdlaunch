@@ -36,7 +36,8 @@ Two shipped bugs to avoid repeating:
 
 ## Launch flow
 
-1. Resolve target (`target = auto` ⇒ `_<this exe>.exe` beside the launcher).
+1. Resolve target (`target = auto` ⇒ `_<this exe>.exe` beside the launcher). Ini paths never
+   resolve against the caller's folder: it may hold a planted exe of the same name.
 2. Resolve the desktop, unless `has_desktop` is false.
 3. `switch = true` ⇒ switch first, then launch.
    `switch = false` (default) ⇒ launch, then find the window and move it, so the user
