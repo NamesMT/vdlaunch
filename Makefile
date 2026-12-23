@@ -26,7 +26,7 @@ BUILD    := build
 DIST     := dist
 TESTDIST := dist-test
 
-.PHONY: all clean dist test console
+.PHONY: all clean dist test test-unit console
 
 all: $(DIST)/vdlaunch64.exe $(DIST)/vdlaunch32.exe $(DIST)/vdlaunchCreator.exe
 
@@ -72,6 +72,10 @@ $(TESTDIST)/vdlaunch32c.exe: $(OBJ32) | $(TESTDIST)
 
 clean:
 	rm -rf $(BUILD) $(DIST) $(TESTDIST)
+
+# Offline: a Linux compiler and no Windows. HOSTCXX="zig c++" works too.
+test-unit:
+	./test/unit/run.sh
 
 test: all console
 	./test/run.sh

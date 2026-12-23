@@ -88,6 +88,7 @@ sudo pacman -S mingw-w64-gcc     # or: apt install g++-mingw-w64-x86-64 g++-ming
 make                             # dist/vdlaunch64.exe, vdlaunch32.exe
 make console                     # stdout-capable twins for scripting
 bash test/desktops-test.sh       # offline cleanup checks
+make test-unit                   # offline config, launch and creator checks
 make test                        # changes real desktops in an idle Windows session
 ```
 

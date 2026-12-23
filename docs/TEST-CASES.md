@@ -6,6 +6,11 @@ desktop session; the COM sections skip cleanly when no manager is available.
 Mocks: `test/mock.c` is built both ways into `.mocks/` and records `argv`, `cwd`, the
 environment and, in GUI mode, which desktop its window is on.
 
+`test/unit/run.sh` (`make test-unit`) needs no Windows. It compiles the config, launch and
+creator code with a host compiler against `test/unit/shim.cpp`, a small Win32 stand-in, and
+runs each case in its own process and folder. The stand-in follows Microsoft's documented
+behaviour, so it proves the logic, not Windows itself. The COM engine is stubbed out.
+
 ## Sections
 
 | ID | Section | Covers |

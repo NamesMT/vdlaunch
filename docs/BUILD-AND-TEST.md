@@ -9,6 +9,7 @@ sudo pacman -S mingw-w64-gcc          # or: apt install g++-mingw-w64-x86-64 g++
 make                                  # dist/vdlaunch64.exe, dist/vdlaunch32.exe
 make console                          # dist-test/*c.exe — console subsystem twins
 make test                             # builds everything, then runs test/run.sh
+make test-unit                        # config, launch and creator logic on Linux; no Windows
 make clean
 ```
 
