@@ -208,7 +208,7 @@ int creator_run(CreatorOptions& opt) {
   const char* arch = is32 ? "x86" : (machine == IMAGE_FILE_MACHINE_AMD64 ? "x64" : "x64/other");
 
   if (prompt_desktop) {
-    printf("Desktop to launch on [2, +1, -1, current, new, blank = new]: ");
+    printf("Desktop to launch on [2, +1, -1, current, new, blank = leave desktops alone]: ");
     opt.desktop = utf8(read_line());
   }
   if (interactive) {
@@ -237,7 +237,7 @@ int creator_run(CreatorOptions& opt) {
   printf("  %-22ls -> _%ls.exe\n", (name + L".exe").c_str(), name.c_str());
   printf("  write %-15ls (%s launcher)\n", (name + L".exe").c_str(), arch);
   printf("  write %ls  desktop=%s%s%s%s\n", ini_name.c_str(),
-         opt.desktop.empty() ? "<default: new>" : opt.desktop.c_str(),
+         opt.desktop.empty() ? "<none>" : opt.desktop.c_str(),
          opt.have_switch ? (opt.switch_to ? " switch=true" : " switch=false") : "",
          opt.have_create ? (opt.create ? " create=true" : " create=false") : "",
          opt.wait.empty() ? "" : (" wait=" + opt.wait).c_str());
@@ -299,8 +299,8 @@ int creator_run(CreatorOptions& opt) {
   if (backup_aside && !DeleteFileW(aside.c_str()))
     printf("\nThe old backup is still in use; delete %ls later.\n", aside.c_str());
 
-  printf("\nDone. %ls now starts on %s.\n", target.c_str(),
-         opt.desktop.empty() ? "a new desktop" : opt.desktop.c_str());
+  printf("\nDone. %ls now starts on %s%s.\n", target.c_str(),
+         opt.desktop.empty() ? "the current desktop" : "desktop: ", opt.desktop.c_str());
   printf("Run %ls --diag if it does not behave.\n", (name + L".exe").c_str());
   return 0;
 }

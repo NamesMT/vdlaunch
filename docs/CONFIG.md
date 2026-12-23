@@ -47,7 +47,7 @@ arguments. To pass a single quoted argument, double the outer pair:
 | Key | Values | Default |
 | --- | --- | --- |
 | `target` | `auto`, a path, or a file name | `auto` = `_<this exe>.exe` beside the launcher |
-| `desktop` | `2`, `+1`, `-1`, `current`, `new`, blank | `new` |
+| `desktop` | `2`, `+1`, `-1`, `current`, `new`; a blank value means `new` | no key: desktops are left alone |
 | `desktop_off` | `true` to leave virtual desktops alone | off |
 | `switch` | `true` switches your visible desktop first | `false` (background) |
 | `create` | create the desktop when the index is out of range | `true` |
@@ -55,7 +55,7 @@ arguments. To pass a single quoted argument, double the outer pair:
 | `cwd` | `target`, `inherit`, or a path | `target` |
 | `window_timeout` | milliseconds to wait for the window | `15000` |
 | `args` | `all`, `none`, or a literal string | pass the caller's arguments |
-| `log` | also write to the attaching console | off |
+| `log` | `false` skips the version and config lines; launch lines, with the full command line, are always logged | `true` |
 | `quiet` | suppress dialogs | off |
 | `env.NAME` | sets `NAME` | |
 | `env.un.NAME` | removes `NAME` (any value but `0`) | |
