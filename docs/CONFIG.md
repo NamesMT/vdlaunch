@@ -20,7 +20,7 @@ vdlaunchCreator.exe --name myapp --desktop +1 --dry-run    # preview only
 | `--wait <mode>` | `auto`, `always`, `never` |
 | `--dir <path>` | folder to work in (default: this exe's folder) |
 | `--dry-run` | show the plan, change nothing |
-| `--force` | overwrite an existing `_name.exe` |
+| `--force` | replace an existing `_name.exe`, e.g. after an update overwrote the launcher |
 | `-y`, `--yes` | skip the confirmation prompt |
 
 Refuses to wrap an app that is already a launcher, and keeps a previous

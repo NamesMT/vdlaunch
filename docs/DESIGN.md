@@ -71,8 +71,9 @@ It mutates a user's app folder, so the order of operations is deliberate:
    `_name.exe` exists (unless `--force`) — a second wrap would overwrite the backup.
 3. **Extract the launcher to a staging file first**, so an extraction failure leaves
    the folder untouched.
-4. Rename `name.exe` → `_name.exe`, then move staging into place.
-5. Write the ini last; any failure rolls the rename back.
+4. With `--force`, set an old `_name.exe` aside: `MoveFileW` never replaces a file.
+5. Rename `name.exe` → `_name.exe`, then move staging into place.
+6. Back up and write the ini last; any failure undoes every earlier step, newest first.
 
 `looks_like_launcher` scans for the marker with `std::string::find`, **not `strstr`** —
 a PE is full of NUL bytes and `strstr` stops at the first one.

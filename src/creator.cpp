@@ -265,32 +265,38 @@ int creator_run(CreatorOptions& opt) {
     return 3;
   }
 
-  if (ini_existed && !MoveFileExW(ini.c_str(), ini_backup.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-    printf("\nFailed to back up %ls (error %lu); nothing changed.\n", ini.c_str(), GetLastError());
+  // Each step that succeeded is undone, newest first, when a later one fails.
+  // MoveFileW will not replace a file, so --force sets the old backup aside.
+  std::wstring aside = backup + L".vdlold";
+  bool had_backup = file_exists(backup);
+  bool backup_aside = false, renamed = false, placed = false, ini_moved = false;
+  auto fail = [&](const std::string& why) {
+    if (ini_moved) MoveFileExW(ini_backup.c_str(), ini.c_str(), MOVEFILE_REPLACE_EXISTING);
+    if (placed) DeleteFileW(target.c_str());
+    bool restored = !renamed || MoveFileW(backup.c_str(), target.c_str());
+    if (backup_aside && restored) restored = MoveFileW(aside.c_str(), backup.c_str());
     DeleteFileW(staged.c_str());
+    printf("\nFailed: %s\n", why.c_str());
+    if (restored) printf("Your app was left as it was.\n");
+    else printf("Could not put everything back; check %ls and %ls.\n", backup.c_str(), aside.c_str());
     return 3;
-  }
+  };
+  auto step = [](const char* what, const std::wstring& path) {
+    return std::string(what) + " " + utf8(path) + " (error " + std::to_string(GetLastError()) + ")";
+  };
 
-  if (!MoveFileW(target.c_str(), backup.c_str())) {
-    printf("\nFailed to rename %ls (error %lu); nothing changed.\n", target.c_str(), GetLastError());
-    DeleteFileW(staged.c_str());
-    return 3;
-  }
-  if (!MoveFileW(staged.c_str(), target.c_str())) {
-    DWORD e = GetLastError();
-    MoveFileW(backup.c_str(), target.c_str());          // put the app back
-    DeleteFileW(staged.c_str());
-    printf("\nFailed to place the launcher (error %lu). Your app was restored.\n", e);
-    return 3;
-  }
-
+  if (had_backup && !(backup_aside = MoveFileExW(backup.c_str(), aside.c_str(), MOVEFILE_REPLACE_EXISTING)))
+    return fail(step("cannot replace", backup));
+  if (!(renamed = MoveFileW(target.c_str(), backup.c_str()))) return fail(step("cannot rename", target));
+  if (!(placed = MoveFileW(staged.c_str(), target.c_str()))) return fail(step("cannot place the launcher as", target));
+  if (ini_existed && !(ini_moved = MoveFileExW(ini.c_str(), ini_backup.c_str(), MOVEFILE_REPLACE_EXISTING)))
+    return fail(step("cannot back up", ini));
   if (!write_ini(ini, opt, L"_" + name + L".exe", &err)) {
-    DeleteFileW(target.c_str());
-    MoveFileW(backup.c_str(), target.c_str());          // full rollback
-    if (ini_existed) MoveFileExW(ini_backup.c_str(), ini.c_str(), MOVEFILE_REPLACE_EXISTING);
-    printf("\nFailed: %s\nYour app was restored.\n", err.c_str());
-    return 3;
+    DeleteFileW(ini.c_str());
+    return fail(err);
   }
+  if (backup_aside && !DeleteFileW(aside.c_str()))
+    printf("\nThe old backup is still in use; delete %ls later.\n", aside.c_str());
 
   printf("\nDone. %ls now starts on %s.\n", target.c_str(),
          opt.desktop.empty() ? "a new desktop" : opt.desktop.c_str());
