@@ -167,6 +167,7 @@ int creator_run(CreatorOptions& opt) {
     for (;;) {
       printf("Program name (without .exe): ");
       opt.name = read_line();
+      if (opt.name.empty() && feof(stdin)) { printf("\nNo program name given.\n"); return 2; }
       if (opt.name.empty()) { printf("  Please enter a name.\n"); continue; }
       break;
     }
