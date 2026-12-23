@@ -111,7 +111,6 @@ static std::vector<wchar_t> build_env_block(const Config& cfg) {
       size_t eq = e.find(L'=');
       return eq != std::wstring::npos && iequalsw(e.substr(0, eq), u);
     }), items.end());
-    items.push_back(u + L"=");
   }
   std::sort(items.begin(), items.end());
 
